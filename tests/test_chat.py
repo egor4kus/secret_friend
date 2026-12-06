@@ -22,6 +22,7 @@ class ChatTests(FlowHelpers, unittest.TestCase):
         self.click(2,'chat','to_recipient')
         self.bot.process({'message':{'chat':{'id':2,'type':'private'},'from':{'id':2,'username':'sender_name'},'forward_origin':{'sender_user':{'id':2,'username':'private_metadata'}},'text':'Какие книги нравятся?'}})
         self.click(2,'send_chat')
+        self.assertIn((2, 'Сообщение отправлено', None), self.telegram.messages)
         job=self.service.next_delivery()
         while job and (job.get('obsolete') or job.get('kind') != 'anonymous'):
             if not job.get('obsolete'): self.service.complete_delivery(job,True)
@@ -110,6 +111,9 @@ class ChatTests(FlowHelpers, unittest.TestCase):
         second=self.service.next_delivery()
         self.assertEqual({first['channel'],second['channel']},{'telegram','email'})
         self.assertTrue(all('Анонимный текст' in job['text'] for job in (first,second)))
+        email = next(job for job in (first,second) if job['channel']=='email')
+        self.assertIn('собеседнику. Для ответа', email['text'])
+        self.assertFalse(email['text'].endswith('.'))
         self.assertNotIn('Имя '+str(giver),first['text'])
         self.assertNotIn('Имя '+str(giver),second['text'])
 

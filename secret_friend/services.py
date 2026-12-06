@@ -270,7 +270,7 @@ class Services:
                     a = db.execute('SELECT a.version,a.opened,r.name,r.wishes,r.username,r.version profile_version FROM assignments a JOIN participants r ON r.id=a.recipient WHERE a.giver=?', (row['participant_id'],)).fetchone()
                     if a and a['version'] == row['assignment_version'] and a['profile_version'] == row['profile_version']:
                         if row['channel'] == 'telegram' and (not a['opened'] or row['kind'] == 'result'):
-                            text = '🎁 Твой тайный друг определён! Нажми «Узнать», чтобы открыть коробку.' if row['kind'] == 'result' else '🎁 Данные или назначение изменились. Нажми «Узнать», чтобы открыть актуальную коробку.'
+                            text = '🎁 Твой тайный друг определён! Нажми «Узнать», чтобы открыть коробку' if row['kind'] == 'result' else '🎁 Данные или назначение изменились. Нажми «Узнать», чтобы открыть актуальную коробку'
                             job['buttons'] = [[{'text':'Узнать','callback_data':f"{s['generation']}|learn|{a['version']}"}]]
                         else:
                             lead = {'result': 'Жеребьёвка проведена!', 'profile': 'Данные или назначение твоего тайного друга изменились. Актуальная карточка:', 'changed': 'Назначение изменилось. Актуальная карточка:'}[row['kind']]
@@ -282,15 +282,15 @@ class Services:
                 elif row['kind'] == 'reveal_request' and s['state'] == 'finished':
                     a = db.execute("SELECT a.version,q.token,q.status FROM assignments a JOIN reveal_requests q ON q.giver=a.giver AND q.recipient=a.recipient AND q.assignment_version=a.version WHERE a.giver=? AND a.recipient=?", (row['participant_id'], row['body'])).fetchone()
                     if a and a['version'] == row['assignment_version'] and a['status'] == 'pending':
-                        text = 'Твой получатель просит тебя раскрыть свою личность. Решение остаётся за тобой.'
+                        text = 'Твой получатель просит тебя раскрыть свою личность. Решение остаётся за тобой'
                         if row['channel'] == 'telegram':
                             job['buttons'] = [[{'text': 'Раскрыть', 'callback_data': f"{s['generation']}|reveal_accept|{a['token']}"}, {'text':'Не раскрывать','callback_data':f"{s['generation']}|reveal_decline|{a['token']}"}]]
                         elif not row['telegram_id']:
-                            text += '\n\nРаскрыть личность через ответ на это письмо нельзя.'
+                            text += '.\n\nРаскрыть личность через ответ на это письмо нельзя'
                 elif row['kind'] == 'reveal_declined' and s['state'] == 'finished':
                     a = db.execute("SELECT a.version,a.revealed FROM assignments a JOIN reveal_requests q ON q.giver=a.giver AND q.recipient=a.recipient AND q.assignment_version=a.version WHERE a.giver=? AND a.recipient=? AND q.status='declined'", (row['body'],row['participant_id'])).fetchone()
                     if a and a['version'] == row['assignment_version'] and not a['revealed']:
-                        text = 'Твой даритель решил не раскрывать свою личность.'
+                        text = 'Твой даритель решил не раскрывать свою личность'
                 elif row['kind'] == 'announcement':
                     text = 'Сообщение организатора всем участникам:\n\n' + row['body']
                 elif row['kind'] == 'direct':
@@ -306,9 +306,9 @@ class Services:
                             if row['channel'] == 'telegram':
                                 job['buttons'] = [[{'text':'Ответить','callback_data':f"{s['generation']}|chat_reply|{payload['reply_token']}"}]]
                             else:
-                                text += '\n\nОтвет на это письмо не будет доставлен собеседнику.'
+                                text += '\n\nОтвет на это письмо не будет доставлен собеседнику'
                                 if row['telegram_id']:
-                                    text += ' Для ответа открой бота в Telegram.'
+                                    text += '. Для ответа открой бота в Telegram'
                     except (ValueError,TypeError,KeyError):
                         pass
             if not text:

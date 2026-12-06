@@ -23,7 +23,7 @@ class Bot:
         admin = s['admin_id'] == actor
         if s['state'] == 'deleted':
             rows = [[('Панель организатора','admin')]] if admin else []
-            return self.show(actor, 'Игра «Тайный друг» завершена.', rows)
+            return self.show(actor, 'Игра «Тайный друг» завершена', rows)
         if s['state'] == 'finished':
             text = 'Обмен подарками состоялся. Спасибо за участие!'
             rows = []
@@ -35,7 +35,7 @@ class Bot:
                     text += '\n\n🎁 Твой тайный друг определён!'
                     rows.append([('Узнать','learn',str(result['version']))])
                 if result['revealed']:
-                    text += '\n\nТы уже раскрыл свою личность получателю.'
+                    text += '\n\nТы уже раскрыл свою личность получателю'
                 else:
                     request = self.service.pending_request(actor)
                     if request:
@@ -57,7 +57,7 @@ class Bot:
                 if result['opened']:
                     text = result_card(result)
                 else:
-                    text = '🎁 Твой тайный друг определён! Нажми «Узнать».'
+                    text = '🎁 Твой тайный друг определён! Нажми «Узнать»'
                     rows.append([('Узнать','learn',str(result['version']))])
                 rows.append([('Написать получателю','chat','to_recipient'), ('Написать дарителю','chat','to_giver')])
             else:
@@ -70,7 +70,7 @@ class Bot:
         else:
             text = self.config.welcome
             if wave and wave > 1:
-                text += '\n\nЖеребьёвка уже состоялась. Можно записаться в следующую волну; её проведение пока не гарантировано.'
+                text += '\n\nЖеребьёвка уже состоялась. Можно записаться в следующую волну; её проведение пока не гарантировано'
             rows.append([('Зарегистрироваться','register')])
         if self.service.session(actor):
             rows.append([('Продолжить начатое','resume')])
@@ -83,16 +83,16 @@ class Bot:
         if s['admin_id'] != actor:
             raise Forbidden('Недостаточно прав')
         if s['state'] == 'deleted':
-            return self.show(actor, 'Игра завершена.', [[('Открыть новую игру','confirm_open')], [('К моему участию','home')]])
+            return self.show(actor, 'Игра завершена', [[('Открыть новую игру','confirm_open')], [('К моему участию','home')]])
         if s['state'] == 'finished':
-            return self.show(actor, 'Обмен подарками состоялся. Данные сохранены.', [[('Участники','people','0'), ('Ошибки отправки','errors')], [('Объявление','announce'), ('Пригласительная ссылка','invite')], [('Завершить игру','confirm_delete')], [('К моему участию','home')]])
+            return self.show(actor, 'Обмен подарками состоялся. Данные сохранены', [[('Участники','people','0'), ('Ошибки отправки','errors')], [('Объявление','announce'), ('Пригласительная ссылка','invite')], [('Завершить игру','confirm_delete')], [('К моему участию','home')]])
         self.show(actor, 'Панель организатора', [[('Участники','people','0'), ('Жеребьёвка','draw')], [('Объявление','announce'), ('Пригласительная ссылка','invite')], [('Ошибки отправки','errors'), ('Обмен подарками состоялся','confirm_finish')], [('Завершить игру','confirm_delete')], [('К моему участию','home')]])
 
     def people(self, actor, page):
         people = self.store.list_participants(actor)
         page = max(0, min(page, max(0, (len(people)-1)//8)))
         subset = people[page*8:page*8+8]
-        text = f"Участников: {len(people)}. Ожидают жеребьёвку: {sum(p['state']=='open' for p in people)}.\nСтраница {page+1} из {max(1,(len(people)+7)//8)}."
+        text = f"Участников: {len(people)}. Ожидают жеребьёвку: {sum(p['state']=='open' for p in people)}.\nСтраница {page+1} из {max(1,(len(people)+7)//8)}"
         rows = []
         for index, person in enumerate(subset, start=page*8+1):
             text += f"\n{index}. {person['name']}"
@@ -136,22 +136,22 @@ class Bot:
         if typ == 'announce':
             if session.get('stage') == 'review':
                 return self.show(actor, 'Отправить всем зарегистрированным участникам в Telegram и на указанную почту?\n\n'+session['text'], [[('Отправить','send_announcement',session['nonce']), ('Изменить','announcement_edit')], [('Отмена','cancel')]])
-            return self.show(actor, 'Напишите текст объявления (до 3000 символов).', [[('Отмена','cancel')]])
+            return self.show(actor, 'Напишите текст объявления (до 3000 символов)', [[('Отмена','cancel')]])
         if typ == 'direct':
             if session.get('stage') == 'review':
                 return self.show(actor, 'Отправить сообщение участнику «' + session['name'] + '»?\n\n' + session['text'], [[('Отправить','send_direct',session['nonce']), ('Изменить','direct_edit')], [('Отмена','cancel')]])
-            return self.show(actor, 'Напишите сообщение участнику «' + session['name'] + '» (до 3000 символов).', [[('Отмена','cancel')]])
+            return self.show(actor, 'Напишите сообщение участнику «' + session['name'] + '» (до 3000 символов)', [[('Отмена','cancel')]])
         if typ == 'admin_email':
             if session.get('stage') == 'review':
                 return self.show(actor, 'Сохранить почту участника «' + session['name'] + '»: ' + (session['email'] or 'не указана') + '?', [[('Сохранить','email_save',session['nonce'])], [('Отмена','cancel')]])
             rows = [[('Убрать почту','email_clear')]] if session['can_clear'] else []
             rows.append([('Отмена','cancel')])
-            return self.show(actor, 'Укажите почту участника «' + session['name'] + '».', rows)
+            return self.show(actor, 'Укажите почту участника «' + session['name'] + '»', rows)
         if typ == 'chat':
             direction = 'тому, кому ты даришь подарок' if session['context']['direction'] == 'to_recipient' else 'твоему дарителю'
             if session.get('stage') == 'review':
                 return self.show(actor, 'Отправить сообщение ' + direction + '?\n\n' + session['text'], [[('Отправить','send_chat',session['nonce']), ('Изменить','chat_edit')], [('Отмена','cancel')]])
-            return self.show(actor, 'Напиши сообщение ' + direction + '. Бот не добавит твоё имя и Telegram, но ты можешь выдать себя собственным текстом.', [[('Отмена','cancel')]])
+            return self.show(actor, 'Напиши сообщение ' + direction + '. Бот не добавит твоё имя и Telegram, но ты можешь выдать себя собственным текстом', [[('Отмена','cancel')]])
         if typ != 'wizard':
             self.service.save_session(actor, None)
             return self.home(actor)
@@ -267,7 +267,7 @@ class Bot:
                 return self.prompt(actor, session)
             self.home(actor)
         except Forbidden:
-            self.tg.send(actor, 'Нужна действующая пригласительная ссылка. Обратитесь к организатору.')
+            self.tg.send(actor, 'Нужна действующая пригласительная ссылка. Обратитесь к организатору')
         except GameError as exc:
             self.tg.send(actor, str(exc))
             try:
@@ -322,14 +322,14 @@ class Bot:
             if not session or session.get('type') != 'admin_email' or session.get('stage') != 'review' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Действие устарело')
             self.service.save_session(actor,None)
             self.store.set_email(actor,session['pid'],session['email'] or None,session['version'])
-            self.tg.send(actor,'Почта сохранена.')
+            self.tg.send(actor,'Почта сохранена')
             return self.person(actor,session['pid'])
         if action == 'reveal_accept':
             context = self.service.request_context(actor,arg)
-            return self.confirm(actor,'reveal','Раскрыть личность? Получатель узнает, кто дарил ему подарок.',context)
+            return self.confirm(actor,'reveal','Раскрыть личность? Получатель узнает, кто дарил ему подарок',context)
         if action == 'reveal_decline':
             changed = self.service.decline_reveal(actor,arg)
-            self.tg.send(actor,'Отправляем ответ получателю.' if changed else 'Ответ уже отправлен или ожидает отправки.')
+            self.tg.send(actor,'Ответ отправлен' if changed else 'Ответ уже отправлен')
             return self.home(actor)
         if action in ('chat','chat_reply'):
             context = self.service.dialog_context(actor,arg) if action == 'chat' else self.service.reply_context(actor,arg)
@@ -346,7 +346,7 @@ class Bot:
             if not session or session.get('type') != 'chat' or session.get('stage') != 'review' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Действие устарело')
             self.service.save_session(actor,None)
             self.service.send_anonymous(actor,session['context'],session['text'])
-            self.tg.send(actor,'Сообщение поставлено в очередь.')
+            self.tg.send(actor,'Сообщение отправлено')
             return self.home(actor)
         if action == 'direct':
             p = self.service.participant(actor, int(arg))
@@ -363,10 +363,10 @@ class Bot:
             if not session or session.get('type') != 'direct' or session.get('stage') != 'review' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Действие устарело')
             self.service.save_session(actor,None)
             self.service.direct(actor,session['pid'],session['version'],session['text'])
-            self.tg.send(actor,'Сообщение поставлено в очередь.')
+            self.tg.send(actor,'Сообщение отправлено')
             return self.admin(actor)
         if action == 'request_reveal':
-            return self.confirm(actor,'request_reveal','Попросить своего дарителя раскрыться? Решение останется за ним.')
+            return self.confirm(actor,'request_reveal','Попросить своего дарителя раскрыться? Решение останется за ним')
         if action == 'register':
             _, p, _ = self.service.state(actor)
             if p: raise GameError('Вы уже зарегистрированы')
@@ -384,7 +384,7 @@ class Bot:
             parts = arg.split(':')
             if len(parts) != 2 or not all(part.isdigit() for part in parts): raise GameError('Кнопка устарела. Откройте меню заново')
             context = self.service.reveal_context(actor,int(parts[0]),int(parts[1]))
-            return self.confirm(actor,'reveal','Раскрыть личность? Получатель узнает, кто дарил ему подарок. Отозвать отправленное сообщение нельзя.',context)
+            return self.confirm(actor,'reveal','Раскрыть личность? Получатель узнает, кто дарил ему подарок. Отозвать отправленное сообщение нельзя',context)
         if action == 'remove':
             _, own, _ = self.service.state(actor)
             if own and str(own['id']) == arg:
@@ -393,7 +393,7 @@ class Bot:
                 p = self.service.participant(actor, int(arg))
             else: raise Forbidden('Недостаточно прав')
             question = 'Отменить регистрацию?'
-            if p['wave_state'] == 'drawn': question += ' Один из участников получит другого тайного друга и уведомление.'
+            if p['wave_state'] == 'drawn': question += ' Один из участников получит другого тайного друга и уведомление'
             return self.confirm(actor, action, question, arg)
         if action == 'draw':
             token, names = self.store.prepare_draw(actor)
@@ -405,16 +405,16 @@ class Bot:
             if chunk: chunks.append(chunk)
             for chunk in chunks:
                 self.tg.send(actor, 'Участники этой волны:\n' + chunk)
-            question = 'Запустить жеребьёвку? Результаты будут отправлены участникам.'
+            question = 'Запустить жеребьёвку? Результаты будут отправлены участникам'
             if len(names) == 2:
-                question += ' При двух участниках они дарят друг другу.'
+                question += '. При двух участниках они дарят друг другу'
             return self.confirm(actor, 'draw', question, token)
         if action == 'invite':
             token = self.service.invite(actor)
             return self.show(actor, f'Пригласительная ссылка (не публикуйте её):\nhttps://t.me/{self.bot_username}?start={token}', [[('Заменить ссылку','rotate')], [('Назад','admin')]])
-        if action == 'rotate': return self.confirm(actor,'rotate','Заменить ссылку? Старая перестанет допускать новых участников.')
-        if action == 'confirm_finish': return self.confirm(actor,'finish','Подтвердить, что обмен подарками состоялся? Новые регистрации и жеребьёвки станут недоступны, данные сохранятся.',str(state['generation']))
-        if action == 'confirm_delete': return self.confirm(actor,'delete','Завершить игру и удалить все регистрации, волны, результаты и очередь? Это действие нельзя отменить.',str(state['generation']))
+        if action == 'rotate': return self.confirm(actor,'rotate','Заменить ссылку? Старая перестанет допускать новых участников')
+        if action == 'confirm_finish': return self.confirm(actor,'finish','Подтвердить, что обмен подарками состоялся? Новые регистрации и жеребьёвки станут недоступны, данные сохранятся',str(state['generation']))
+        if action == 'confirm_delete': return self.confirm(actor,'delete','Завершить игру и удалить все регистрации, волны, результаты и переписку? Это действие нельзя отменить',str(state['generation']))
         if action == 'confirm_open': return self.confirm(actor,'open','Открыть новую пустую игру?',str(state['generation']))
         if action == 'errors':
             report = self.service.delivery_report(actor)
@@ -424,11 +424,11 @@ class Bot:
             for channel, label in (('telegram','Telegram'),('email','Почта')):
                 summary.append(f"{label}: принято сервисом — {totals.get((channel,'sent'),0)}, ожидает — {totals.get((channel,'pending'),0)}, ошибка — {totals.get((channel,'failed'),0)}")
             text = '\n'.join(summary) + '\n\nОжидающие и неуспешные отправки:\n' + ('\n'.join(lines[:60]) if lines else 'нет')
-            if len(lines)>60: text += f'\nИ ещё {len(lines)-60} записей.'
+            if len(lines)>60: text += f'\nИ ещё {len(lines)-60} записей'
             return self.show(actor, text, [[('Повторить ошибки','retry')],[('Назад','admin')]])
         if action == 'retry':
             n = self.service.retry_failed(actor)
-            self.tg.send(actor, f'Поставлено на повторную отправку: {n}.')
+            self.tg.send(actor, f'Повторная отправка: {n}')
             return self.admin(actor)
         if action == 'announce':
             self.service.save_session(actor, {'type':'announce','stage':'text','nonce':secrets.token_urlsafe(8)})
@@ -443,7 +443,7 @@ class Bot:
             if state['admin_id'] != actor or not session or session.get('type') != 'announce' or session.get('stage') != 'review' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Действие устарело')
             self.service.save_session(actor,None)
             n = self.service.announce(actor, session['text'])
-            self.tg.send(actor, f'Объявление поставлено в очередь для {n} участников.')
+            self.tg.send(actor, f'Объявление отправлено участникам: {n}')
             return self.admin(actor)
         if action == 'export':
             people = self.store.list_participants(actor)
@@ -465,20 +465,20 @@ class Bot:
             if not session or session.get('type') != 'confirm' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Подтверждение устарело')
             self.service.save_session(actor,None)
             kind, value = session['action'], session['value']
-            if kind == 'draw': self.store.confirm_draw(actor,value,self.config.mail_configured); text = 'Жеребьёвка проведена. Результаты отправляются.'
-            elif kind == 'remove': self.store.remove(actor,int(value)); text = 'Регистрация отменена.'
+            if kind == 'draw': self.store.confirm_draw(actor,value,self.config.mail_configured); text = 'Жеребьёвка проведена. Результаты отправляются'
+            elif kind == 'remove': self.store.remove(actor,int(value)); text = 'Регистрация отменена'
             elif kind == 'reveal':
                 if not isinstance(value,dict): raise GameError('Подтверждение устарело. Откройте меню заново')
-                self.store.reveal(actor,value['giver'],value['recipient'],value['version'],value.get('request_token')); text = 'Уведомление поставлено в очередь.'
+                self.store.reveal(actor,value['giver'],value['recipient'],value['version'],value.get('request_token')); text = 'Уведомление отправлено'
             elif kind == 'request_reveal':
                 created = self.service.request_reveal(actor)
-                text = 'Просьба поставлена в очередь.' if created else 'Просьба этому дарителю уже отправлена или ожидает отправки.'
-            elif kind == 'rotate': self.store.rotate_invite(actor); text = 'Ссылка заменена.'
+                text = 'Просьба отправлена' if created else 'Просьба этому дарителю уже отправлена'
+            elif kind == 'rotate': self.store.rotate_invite(actor); text = 'Ссылка заменена'
             elif kind == 'finish':
-                self.store.finish(actor,int(value)); text = 'Обмен подарками состоялся. Данные сохранены.'
+                self.store.finish(actor,int(value)); text = 'Обмен подарками состоялся. Данные сохранены'
             elif kind == 'delete':
-                self.store.delete_game(actor,int(value)); text = 'Игра завершена.'
-            elif kind == 'open': self.store.reopen(actor,int(value)); text = 'Новая игра открыта.'
+                self.store.delete_game(actor,int(value)); text = 'Игра завершена'
+            elif kind == 'open': self.store.reopen(actor,int(value)); text = 'Новая игра открыта'
             else: raise GameError('Подтверждение устарело')
             self.tg.send(actor,text)
             return self.home(actor)
@@ -504,9 +504,9 @@ class Bot:
             self.service.save_session(actor,None)
             if session['mode'] in ('self','manual'):
                 self.store.register(actor,name,wishes,email,username,manual=session['mode']=='manual')
-                self.tg.send(actor, 'Готово! Регистрация подтверждена.')
+                self.tg.send(actor, 'Готово! Регистрация подтверждена')
             else:
                 self.store.edit(actor,session['pid'],name,wishes,email,username)
-                self.tg.send(actor, 'Анкета обновлена.')
+                self.tg.send(actor, 'Анкета обновлена')
             return self.home(actor)
         raise GameError('Кнопка устарела')

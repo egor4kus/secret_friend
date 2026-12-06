@@ -114,6 +114,7 @@ class FlowTests(FlowHelpers, unittest.TestCase):
         self.msg(2,'/start')
         self.click(2,'reveal')
         self.click(2,'yes')
+        self.assertIn((2, 'Уведомление отправлено', None), self.telegram.messages)
         while deliver(self.service,self.telegram,self.config): pass
         reveals = [(chat,text) for chat,text,_ in self.telegram.messages if 'решил раскрыть' in text]
         self.assertEqual(len(reveals),1)
@@ -203,6 +204,7 @@ class MailAndQueueTests(FlowHelpers, unittest.TestCase):
         self.click(1,'announce',username='organizer')
         self.msg(1,'Встречаемся в субботу',username='organizer')
         data = self.click(1,'send_announcement',username='organizer')
+        self.assertIn((1, 'Объявление отправлено участникам: 3', None), self.telegram.messages)
         self.bot.process({'callback_query':{'id':'c','from':{'id':1,'username':'organizer'},'message':{'chat':{'id':1,'type':'private'}},'data':data}})
         while deliver(self.service,self.telegram,self.config): pass
         self.assertEqual(sum('Сообщение организатора всем участникам:' in t for _,t,_ in self.telegram.messages),3)
@@ -343,12 +345,14 @@ class DirectAndRevealRequestTests(FlowHelpers, unittest.TestCase):
         self.msg(2,'/start')
         self.click(2,'request_reveal')
         self.click(2,'yes')
+        self.assertIn((2, 'Просьба отправлена', None), self.telegram.messages)
         self.assertFalse(self.service.request_reveal(2))
         job=self.service.next_delivery()
         self.assertEqual(job['kind'],'reveal_request')
         self.assertEqual(job['participant_id'],giver['id'])
         self.assertNotIn(giver['name'],job['text'])
         self.assertIn('Решение остаётся за тобой',job['text'])
+        self.assertFalse(job['text'].endswith('.'))
         with self.store.tx() as db:
             self.assertEqual(db.execute('SELECT revealed FROM assignments WHERE giver=?',(giver['id'],)).fetchone()[0],0)
         self.assertIn('|reveal_accept|',job['buttons'][0][0]['callback_data'])
@@ -372,12 +376,13 @@ class DirectAndRevealRequestTests(FlowHelpers, unittest.TestCase):
         self.store.set_email(1,participant,'recipient@example.test')
         self.click(1,'admin',username='organizer'); self.click(1,'people','0',username='organizer')
         self.click(1,'person',str(participant),username='organizer'); self.click(1,'direct',str(participant),username='organizer')
-        self.msg(1,'Текст для участника',username='organizer')
+        self.msg(1,'Текст для участника.',username='organizer')
         self.assertTrue(any(chat==1 and 'Имя 2' in text and 'Текст для участника' in text for chat,text,_ in self.telegram.messages))
         old=self.click(1,'send_direct',username='organizer')
+        self.assertIn((1, 'Сообщение отправлено', None), self.telegram.messages)
         self.bot.process({'callback_query':{'id':'c','from':{'id':1,'username':'organizer'},'message':{'chat':{'id':1,'type':'private'}},'data':old}})
         while deliver(self.service,self.telegram,self.config): pass
-        self.assertEqual(sum(chat==2 and 'Личное сообщение от организатора:' in text and 'Текст для участника' in text for chat,text,_ in self.telegram.messages),1)
+        self.assertEqual(sum(chat==2 and text.endswith('Текст для участника.') for chat,text,_ in self.telegram.messages),1)
         report=self.service.delivery_report(1)
         self.assertEqual(sum(r['n'] for r in report if r['channel']=='email' and r['status']=='failed'),1)
         self.assertTrue(all('пожелание' not in text for chat,text,_ in self.telegram.messages if chat==1))
