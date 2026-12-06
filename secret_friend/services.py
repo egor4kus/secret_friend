@@ -28,6 +28,15 @@ class Services:
             wave = db.execute("SELECT number FROM waves WHERE generation=? AND state='open'", (s['generation'],)).fetchone()
             return dict(s), dict(p) if p else None, wave['number'] if wave else None
 
+    def waiting_others(self, actor):
+        with self.store.tx() as db:
+            self.store._admitted(db, actor)
+            return db.execute('''SELECT count(other.id) FROM participants own
+                JOIN settings s ON s.generation=own.generation
+                JOIN waves w ON w.id=own.wave_id
+                LEFT JOIN participants other ON other.wave_id=own.wave_id AND other.id!=own.id
+                WHERE own.telegram_id=? AND s.state='open' AND w.state='open' ''', (actor,)).fetchone()[0]
+
     def session(self, actor):
         with self.store.tx() as db:
             s = self.store._settings(db)

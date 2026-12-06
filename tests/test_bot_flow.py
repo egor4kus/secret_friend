@@ -63,6 +63,37 @@ class FlowHelpers:
 
 
 class FlowTests(FlowHelpers, unittest.TestCase):
+    def test_waiting_count_tracks_other_confirmed_participants_in_same_wave(self):
+        label = 'Других людей, ожидающих жеребьёвку вместе с тобой: '
+        self.register(2)
+        self.assertIn(label + '0', self.telegram.messages[-1][1])
+        self.start(3)
+        self.click(3, 'register')
+        self.msg(3, 'Черновик')
+        self.msg(2, '/start')
+        self.assertIn(label + '0', self.telegram.messages[-1][1])
+        manual = self.store.register(1, 'Без Telegram', email='friend@example.test', manual=True)
+        self.msg(2, '/start')
+        self.assertIn(label + '1', self.telegram.messages[-1][1])
+        self.store.remove(1, manual)
+        self.msg(2, '/start')
+        self.assertIn(label + '0', self.telegram.messages[-1][1])
+        self.click(3, 'skip')
+        self.click(3, 'wizard_save')
+        self.msg(2, '/start')
+        self.assertIn(label + '1', self.telegram.messages[-1][1])
+        self.store.confirm_draw(1, self.store.prepare_draw(1)[0], False)
+        self.msg(2, '/start')
+        self.assertNotIn(label, self.telegram.messages[-1][1])
+        self.register(4)
+        self.assertIn(label + '0', self.telegram.messages[-1][1])
+        self.store.register(1, 'Новый участник', email='late@example.test', manual=True)
+        self.msg(4, '/start')
+        self.assertIn(label + '1', self.telegram.messages[-1][1])
+        self.store.finish(1, 1)
+        self.msg(4, '/start')
+        self.assertNotIn(label, self.telegram.messages[-1][1])
+
     def test_registration_draw_delivery_reveal_and_reset(self):
         for actor in (2,3,4): self.register(actor)
         self.click(1,'admin',username='organizer')
