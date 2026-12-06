@@ -7,7 +7,7 @@ from unittest.mock import patch
 from secret_friend.bot import Bot
 from secret_friend.delivery import deliver
 from secret_friend.services import Services
-from secret_friend.store import Store
+from secret_friend.store import GameError, Store
 from secret_friend.telegram import TelegramError
 
 
@@ -391,13 +391,50 @@ class FinishedReassignmentTests(FlowHelpers, unittest.TestCase):
         self.assertEqual(len(requests),1)
         self.assertEqual(requests[0]['participant_id'],giver['id'])
 
-    def test_participant_can_update_profile_after_finish(self):
-        for actor in (2,3,4): self.register(actor)
+    def test_profile_editing_stops_after_finish_and_email_remains_available(self):
+        self.register(2)
+        manual = self.store.register(1, 'Без Telegram', email='before@example.test', manual=True)
         self.store.confirm_draw(1,self.store.prepare_draw(1)[0],False)
-        self.store.finish(1,1)
         person=self.service.state(2)[1]
-        self.store.edit(2,person['id'],'Новое имя','Книги',None,'user')
-        self.assertEqual(self.service.state(2)[1]['name'],'Новое имя')
+        self.bot.home(2)
+        self.click(2,'edit',str(person['id']))
+        self.click(2,'field','name')
+        self.msg(2,'Новое имя')
+        session = self.service.session(2)
+        old_save = '1|wizard_save|' + session['nonce']
+        self.store.finish(1,1)
+        self.bot.home(2)
+        buttons = [b['callback_data'].split('|')[1] for row in self.telegram.messages[-1][2] for b in row]
+        self.assertNotIn('edit', buttons)
+        self.assertNotIn('resume', buttons)
+        self.bot.person(1,manual)
+        actions = [b['callback_data'].split('|')[1] for row in self.telegram.messages[-1][2] for b in row]
+        self.assertNotIn('edit', actions)
+        self.assertIn('admin_email', actions)
+        self.bot.process({'callback_query':{'id':'c','from':{'id':2,'username':'user'},'message':{'chat':{'id':2,'type':'private'}},'data':old_save}})
+        self.assertEqual(self.service.state(2)[1]['name'], 'Имя 2')
+        self.assertIsNone(self.service.session(2))
+        for actor, pid, email in ((2,person['id'],None),(1,manual,'before@example.test')):
+            self.bot.process({'callback_query':{'id':'c','from':{'id':actor,'username':'organizer' if actor==1 else 'user'},'message':{'chat':{'id':actor,'type':'private'}},'data':f'1|edit|{pid}'}})
+            self.assertIsNone(self.service.session(actor))
+            with self.assertRaises(GameError):
+                self.store.edit(actor,pid,'Новое имя','Книги',email,'user')
+        self.bot.person(1,manual)
+        self.click(1,'admin_email',str(manual),username='organizer')
+        self.msg(1,'after@example.test',username='organizer')
+        self.click(1,'email_save',username='organizer')
+        self.assertEqual(self.service.participant(1,manual)['email'],'after@example.test')
+
+    def test_editing_text_started_before_finish_is_discarded(self):
+        self.register(2)
+        person = self.service.state(2)[1]
+        self.bot.home(2)
+        self.click(2,'edit',str(person['id']))
+        self.click(2,'field','name')
+        self.store.finish(1,1)
+        self.msg(2,'Новое имя')
+        self.assertEqual(self.service.state(2)[1]['name'],'Имя 2')
+        self.assertIsNone(self.service.session(2))
 
 class RequestedDeliveryTests(FlowHelpers, unittest.TestCase):
     def test_reveal_request_goes_to_both_giver_channels_once(self):

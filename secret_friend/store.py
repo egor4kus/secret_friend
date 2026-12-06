@@ -220,9 +220,7 @@ class Store:
 
     def edit(self, actor: int, participant_id: int, name: str, wishes: str, email: str | None, username: str | None = None):
         with self.tx() as db:
-            s = self._settings(db)
-            if s['state'] == 'deleted':
-                raise GameError('Игра завершена')
+            s = self._open(db)
             p = db.execute("SELECT * FROM participants WHERE id=? AND generation=?", (participant_id, s["generation"])).fetchone()
             if not p:
                 raise GameError("Участник не найден")

@@ -44,9 +44,8 @@ class Bot:
                         rows.append([('Раскрыть свою личность','reveal',f"{p['id']}:{result['version']}")])
                 rows.append([('Попросить дарителя раскрыться','request_reveal')])
                 rows.append([('Написать получателю','chat','to_recipient'), ('Написать дарителю','chat','to_giver')])
-                rows.append([('Изменить анкету','edit',str(p['id']))])
             session = self.service.session(actor)
-            if session and (admin or (p and p['wave_state'] == 'drawn')) and not (session.get('type') == 'wizard' and session.get('mode') in ('self','manual')):
+            if session and (admin or (p and p['wave_state'] == 'drawn')) and session.get('type') != 'wizard':
                 rows.append([('Продолжить начатое','resume')])
             if admin:
                 rows.append([('Панель организатора','admin')])
@@ -58,13 +57,13 @@ class Bot:
                 if result['opened']:
                     text = result_card(result)
                 else:
-                    text = '🎁 Твой тайный друг определён! Нажми «Узнать», чтобы открыть коробку.'
+                    text = '🎁 Твой тайный друг определён! Нажми «Узнать».'
                     rows.append([('Узнать','learn',str(result['version']))])
                 rows.append([('Написать получателю','chat','to_recipient'), ('Написать дарителю','chat','to_giver')])
             else:
                 text = 'Ты зарегистрирован(а) и ожидаешь жеребьёвку.'
                 if p['wave_number'] > 1:
-                    text += ' Проведение следующей волны пока не гарантировано.'
+                    text += ' Основная жеребьёвка прошла - если наберутся люди на новую волну, запустим'
                 rows.append([('Отказаться от участия','remove',str(p['id']))])
             rows.append([('Изменить анкету','edit',str(p['id']))])
         else:
@@ -115,7 +114,7 @@ class Bot:
         rows = [[('Отменить регистрацию','remove',str(pid))]]
         rows.insert(0,[('Написать участнику','direct',str(pid))])
         rows.insert(1,[(('Изменить почту' if p['email'] else 'Добавить почту'),'admin_email',str(pid))])
-        if not p['telegram_id']:
+        if not p['telegram_id'] and state == 'open':
             rows.append([('Изменить анкету','edit',str(pid))])
         if not p['telegram_id'] and state == 'finished' and p['wave_state']=='drawn':
             rows.append([('Раскрыть его личность','reveal',f"{pid}:{p['assignment_version']}")])
@@ -170,7 +169,7 @@ class Bot:
                 text += '\nПочта: ' + (session['email'] or 'не указана')
                 fields.append(('Почта','field','email'))
             return self.show(actor, text, [[('Всё верно','wizard_save',session['nonce'])], fields, [('Отмена','cancel')]])
-        text = {'name':'Укажите имя и фамилию, чтобы участника можно было отличить от других.', 'wishes':'Расскажите о пожеланиях или пропустите этот шаг.', 'email':'Укажите почту для результата и объявлений.'}[stage]
+        text = {'name':'Укажи имя и фамилию, чтобы тебя можно было отличить от других', 'wishes':'Расскажи о пожеланиях (можно заполнить позже)', 'email':'Укажи почту для результата и объявлений'}[stage]
         rows = []
         if stage == 'wishes' or (stage == 'email' and session['mode'] != 'manual' and not (session['mode']=='edit_manual')):
             rows.append([('Пропустить','skip')])
@@ -234,9 +233,9 @@ class Bot:
             if text.startswith('/'):
                 return self.home(actor)
             session = self.service.session(actor)
-            if s['state'] == 'finished' and session and session.get('type') == 'wizard' and session.get('mode') in ('self','manual'):
+            if s['state'] == 'finished' and session and session.get('type') == 'wizard':
                 self.service.save_session(actor,None)
-                raise GameError('Обмен подарками уже состоялся, регистрация закрыта')
+                raise GameError('Обмен подарками уже состоялся. Регистрация и изменение анкет закрыты')
             if session and session.get('type') == 'wizard' and session.get('mode') in ('self','edit_self') and session.get('stage') == 'email':
                 return self.prompt(actor,session)
             if session and session['type']=='wizard' and session['stage'] != 'review' and text:
@@ -272,6 +271,9 @@ class Bot:
             self.tg.send(actor, str(exc))
             try:
                 session = self.service.session(actor)
+                if session and session.get('type') == 'wizard' and self.service.state(actor)[0]['state'] == 'finished':
+                    self.service.save_session(actor, None)
+                    session = None
                 if session: self.prompt(actor, session)
                 else: self.home(actor)
             except GameError:
@@ -281,7 +283,7 @@ class Bot:
         admin_actions = {'admin','people','person','manual','export','draw','announce','invite','rotate','errors','retry','direct','send_direct','direct_edit','admin_email','email_save','email_clear','confirm_finish','confirm_delete','confirm_open'}
         if action in admin_actions and state['admin_id'] != actor:
             raise Forbidden('Недостаточно прав')
-        if state['state'] == 'finished' and action not in {'home','admin','people','person','export','errors','retry','invite','rotate','announce','announcement_edit','send_announcement','edit','remove','resume','field','back','skip','wizard_save','learn','reveal','reveal_accept','reveal_decline','request_reveal','direct','send_direct','direct_edit','admin_email','email_save','email_clear','chat','chat_reply','send_chat','chat_edit','confirm_delete','yes','cancel'}:
+        if state['state'] == 'finished' and action not in {'home','admin','people','person','export','errors','retry','invite','rotate','announce','announcement_edit','send_announcement','remove','resume','field','back','skip','wizard_save','learn','reveal','reveal_accept','reveal_decline','request_reveal','direct','send_direct','direct_edit','admin_email','email_save','email_clear','chat','chat_reply','send_chat','chat_edit','confirm_delete','yes','cancel'}:
             raise GameError('Обмен подарками уже состоялся')
         if state['state'] == 'deleted' and action not in {'home','admin','confirm_open','yes','cancel'}:
             raise GameError('Игра завершена')
@@ -292,9 +294,9 @@ class Bot:
             return self.home(actor)
         if action == 'resume':
             session = self.service.session(actor)
-            if state['state'] == 'finished' and session and session.get('type') == 'wizard' and session.get('mode') in ('self','manual'):
+            if state['state'] == 'finished' and session and session.get('type') == 'wizard':
                 self.service.save_session(actor,None)
-                raise GameError('Обмен подарками уже состоялся, регистрация закрыта')
+                raise GameError('Обмен подарками уже состоялся. Регистрация и изменение анкет закрыты')
             return self.prompt(actor, session) if session else self.home(actor)
         if action == 'people': return self.people(actor, int(arg))
         if action == 'person': return self.person(actor, int(arg))
@@ -455,9 +457,9 @@ class Bot:
             self.tg.document(actor, ('\ufeff'+f.getvalue()).encode('utf-8'))
             return self.people(actor,0)
         session = self.service.session(actor)
-        if state['state'] == 'finished' and session and session.get('type') == 'wizard' and session.get('mode') in ('self','manual'):
+        if state['state'] == 'finished' and session and session.get('type') == 'wizard':
             self.service.save_session(actor,None)
-            raise GameError('Обмен подарками уже состоялся, регистрация закрыта')
+            raise GameError('Обмен подарками уже состоялся. Регистрация и изменение анкет закрыты')
         if action == 'yes':
             if not session or session.get('type') != 'confirm' or not secrets.compare_digest(session.get('nonce',''),arg): raise GameError('Подтверждение устарело')
             self.service.save_session(actor,None)
