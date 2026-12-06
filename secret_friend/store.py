@@ -23,7 +23,7 @@ class Stale(GameError):
 
 
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-INVITE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
+INVITE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 
 class Store:
@@ -33,7 +33,7 @@ class Store:
         if not re.fullmatch(r"[a-z0-9_]{5,32}", self.admin_username):
             raise ValueError("Укажите корректный username организатора")
         if not INVITE.fullmatch(initial_invite):
-            raise ValueError("Начальный секрет приглашения должен содержать 20–64 допустимых символа")
+            raise ValueError("Секрет приглашения должен содержать 16–64 допустимых символа")
         with self.tx() as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
             if tables:

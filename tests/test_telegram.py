@@ -31,9 +31,14 @@ class TelegramTests(unittest.TestCase):
             Handler.seen.clear()
             client = Telegram('test')
             client.base = f'http://127.0.0.1:{server.server_port}/bot-test/'
-            client.send(42, 'Привет')
+            buttons = [[{'text':'Написать получателю','callback_data':'1|chat|to_recipient'},
+                        {'text':'Написать дарителю','callback_data':'1|chat|to_giver'}],
+                       [{'text':'Назад','callback_data':'1|home|'}]]
+            client.send(42, 'Привет', buttons)
             client.document(42, b'example')
-            self.assertEqual(json.loads(Handler.seen[0][1])['text'],'Привет')
+            payload = json.loads(Handler.seen[0][1])
+            self.assertEqual(payload['text'],'Привет')
+            self.assertEqual(payload['reply_markup']['inline_keyboard'], [[buttons[0][0]], [buttons[0][1]], [buttons[1][0]]])
             self.assertIn(b'example', Handler.seen[1][1])
             with self.assertRaises(TelegramError) as error:
                 client.call('fail')

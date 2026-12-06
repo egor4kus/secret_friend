@@ -93,7 +93,12 @@ class Bot:
         page = max(0, min(page, max(0, (len(people)-1)//8)))
         subset = people[page*8:page*8+8]
         text = f"Участников: {len(people)}. Ожидают жеребьёвку: {sum(p['state']=='open' for p in people)}.\nСтраница {page+1} из {max(1,(len(people)+7)//8)}."
-        rows = [[(p['name'][:60], 'person', str(p['id']))] for p in subset]
+        rows = []
+        for index, person in enumerate(subset, start=page*8+1):
+            text += f"\n{index}. {person['name']}"
+            name = ' '.join(person['name'].split())
+            short = name if len(name) <= 20 else name[:19] + '…'
+            rows.append([(f'{index}. {short}', 'person', str(person['id']))])
         nav = []
         if page: nav.append(('←','people',str(page-1)))
         if (page+1)*8 < len(people): nav.append(('→','people',str(page+1)))

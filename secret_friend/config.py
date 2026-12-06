@@ -3,6 +3,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from .store import INVITE
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ def load_config():
         raise ValueError('Укажите welcome в config.toml (до 2500 символов)')
     if not re.fullmatch(r'\d+:[A-Za-z0-9_-]{20,}', token):
         raise ValueError('Проверьте BOT_TOKEN в .env')
-    if not re.fullmatch(r'[A-Za-z0-9_-]{20,64}', invite):
+    if not INVITE.fullmatch(invite):
         raise ValueError('Проверьте INITIAL_INVITE в .env')
     try:
         port = int(os.environ.get('SMTP_PORT', '587'))

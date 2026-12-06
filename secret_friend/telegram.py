@@ -33,7 +33,8 @@ class Telegram:
     def send(self, chat, text, buttons=None):
         data = {'chat_id': chat, 'text': text}
         if buttons:
-            data['reply_markup'] = {'inline_keyboard': buttons}
+            # A full-width row prevents Telegram from truncating labels on phones.
+            data['reply_markup'] = {'inline_keyboard': [[button] for row in buttons for button in row]}
         return self.call('sendMessage', data)
 
     def document(self, chat, content):
