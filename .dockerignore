@@ -1,0 +1,8 @@
+.env
+config.toml
+*.sqlite*
+*.db*
+__pycache__
+.git
+tests
+docs

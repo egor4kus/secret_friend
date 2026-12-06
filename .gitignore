@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+config.toml
+*-backup.sqlite
+.DS_Store
+*.bak
+.pytest_cache/

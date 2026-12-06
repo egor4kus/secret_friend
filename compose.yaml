@@ -1,0 +1,20 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONFIG_PATH: /app/config/config.toml
+      DB_PATH: /data/game.sqlite
+    volumes:
+      - ./config.toml:/app/config/config.toml:ro
+      - game_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sqlite3; assert time.time()-os.stat('/tmp/secret-friend-heartbeat').st_mtime < 120; c=sqlite3.connect('file:/data/game.sqlite?mode=ro', uri=True); assert c.execute('PRAGMA quick_check').fetchone()[0] == 'ok'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+volumes:
+  game_data:
